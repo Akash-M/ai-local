@@ -1,0 +1,10 @@
+.env
+.env.*
+.git
+.gitignore
+.DS_Store
+README.md
+initial_setup.sh
+setup/
+__pycache__/
+*.pyc

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+source "$SCRIPT_DIR/local-certs.sh"
+source "$SCRIPT_DIR/container-runtime.sh"
+
+echo "=================================================="
+echo " 05 - PYTHON AI PACKAGES"
+echo "=================================================="
+
+cd "$REPO_DIR"
+
+validate_local_cert_dir "$REPO_DIR/certs"
+resolve_compose_cmd
+ensure_container_runtime_available
+
+echo "Building the base Python service image (api-core)..."
+"${COMPOSE_CMD[@]}" build api-core
+
+echo ""
+echo "Base Python image build complete."
+echo "Use setup/08-rag-tools.sh to build the heavier RAG tooling image."
