@@ -113,7 +113,6 @@ def build_service(
 
 def service_catalog() -> list[dict[str, str | None]]:
         api_host_port = env_int("API_CORE_PORT", 8000)
-        opencode_host_port = env_int("OPENCODE_HOST_PORT", 4090)
         postgres_host_port = env_int("POSTGRES_HOST_PORT", 5432)
         qdrant_host_port = env_int("QDRANT_HOST_PORT", 6333)
         searxng_host_port = env_int("SEARXNG_HOST_PORT", 8888)
@@ -121,8 +120,7 @@ def service_catalog() -> list[dict[str, str | None]]:
         open_webui_host_port = env_int("OPEN_WEBUI_HOST_PORT", 3000)
         postgres_user = os.getenv("POSTGRES_USER", "aiplatform")
         postgres_db = os.getenv("POSTGRES_DB", "aiplatform")
-        opencode_password = os.getenv("OPENCODE_SERVER_PASSWORD", "")
-        ollama_model = os.getenv("OPENCODE_OLLAMA_MODEL", "qwen2.5-coder:3b")
+        ollama_model = os.getenv("OPEN_WEBUI_DEFAULT_MODEL", "qwen2.5-coder:0.5b")
 
         return [
                 build_service(
@@ -134,16 +132,12 @@ def service_catalog() -> list[dict[str, str | None]]:
                         check=http_check("http://127.0.0.1:8000/health"),
                 ),
                 build_service(
-                        name="OpenCode Web",
+                        name="Open WebUI",
                         category="Core",
-                        description="Browser-based Opencode UI with the mounted home directory and current workspace available.",
-                        link=f"http://localhost:{opencode_host_port}/",
-                        detail=(
-                                "Browse /workspace/host-home for your user files and /workspace/current-project for this repo. Local auth is disabled by default."
-                                if not opencode_password
-                                else "Browse /workspace/host-home for your user files and /workspace/current-project for this repo. Protected by OPENCODE_SERVER_PASSWORD."
-                        ),
-                        check=http_check("http://opencode-web:4090/config/providers", timeout=5.0),
+                        description="Default browser UI for local LLM chat through Ollama.",
+                        link=f"http://localhost:{open_webui_host_port}/",
+                        detail="Included in the default stack and configured to use the local Ollama service without blocking on Hugging Face startup downloads.",
+                        check=http_check("http://open-webui:8080"),
                 ),
                 build_service(
                         name="Qdrant",
@@ -164,9 +158,9 @@ def service_catalog() -> list[dict[str, str | None]]:
                 build_service(
                         name="Ollama",
                         category="Core",
-                        description="Local model runtime used by Opencode Web.",
+                        description="Local model runtime used by Open WebUI.",
                         link=f"http://localhost:{ollama_host_port}/",
-                        detail=f"Pull the default model with `docker-compose exec ollama ollama pull {ollama_model}`.",
+                        detail=f"Pull the default model with `docker-compose exec ollama ollama pull {ollama_model}`. The Ollama container is capped at 6g by default, but Docker Desktop or WSL must also be given at least that much memory.",
                         check=http_check("http://ollama:11434/api/tags"),
                 ),
                 build_service(
@@ -186,18 +180,18 @@ def service_catalog() -> list[dict[str, str | None]]:
                         check=optional_dns_check("rag-toolbox"),
                 ),
                 build_service(
-                        name="Open WebUI",
-                        category="Local AI Profile",
-                        description="Optional browser UI for local LLM interactions through Ollama.",
-                        link=f"http://localhost:{open_webui_host_port}/",
-                        detail="Start with `bash setup/optional_local_ai.sh` if you want a second local AI UI. First launch can take a few minutes while it initializes.",
-                        check=optional_http_check("http://open-webui:8080"),
+                        name="Open WebUI Helper",
+                        category="Helper",
+                        description="Convenience script to recreate only the default Open WebUI container.",
+                        link=None,
+                        detail="Run `bash setup/optional_local_ai.sh` if you want to restart only Open WebUI without touching the rest of the stack.",
+                        check=("up", "helper script available"),
                 ),
         ]
 
 
 def dashboard_html() -> str:
-        opencode_host_port = env_int("OPENCODE_HOST_PORT", 4090)
+        open_webui_host_port = env_int("OPEN_WEBUI_HOST_PORT", 3000)
         rows: list[str] = []
 
         for service in service_catalog():
@@ -278,13 +272,17 @@ def dashboard_html() -> str:
           color: #8a6d1d;
           font-weight: 600;
         }}
+                                .status-starting {{
+                                        color: #8a6d1d;
+                                        font-weight: 600;
+                                }}
   </style>
 </head>
 <body>
   <h1>AI Platform Services</h1>
-  <p>Simple local index for the Docker stack. Opencode Web is preconfigured for Ollama and starts in the mounted home directory so users can browse folders and add projects.</p>
+        <p>Simple local index for the Docker stack. Start with Open WebUI, which talks to the local Ollama runtime.</p>
   <div class="links">
-        <a href="http://localhost:{opencode_host_port}/" target="_blank" rel="noreferrer">OpenCode Web</a>
+                                <a href="http://localhost:{open_webui_host_port}/" target="_blank" rel="noreferrer">Open WebUI</a>
         <a href="/health">API health</a>
         <a href="/api/services">Services JSON</a>
   </div>

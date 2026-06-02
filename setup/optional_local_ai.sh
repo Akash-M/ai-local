@@ -21,12 +21,12 @@ echo "=================================================="
 echo " OPTIONAL - LOCAL AI WEB UI"
 echo "=================================================="
 echo ""
-echo "This script is OPTIONAL. Only run it on machines"
-echo "with enough disk space for additional container images."
+echo "Open WebUI is part of the default stack now."
+echo "Use this helper only if you want to recreate that UI by itself."
 echo ""
 
 echo "Starting Open WebUI..."
-"${COMPOSE_CMD[@]}" --profile local-ai up -d open-webui
+"${COMPOSE_CMD[@]}" up -d open-webui
 
 echo ""
 echo "=================================================="
@@ -36,5 +36,5 @@ echo ""
 echo "  Ollama API:  http://localhost:${OLLAMA_HOST_PORT:-11434}"
 echo "  Open WebUI:  http://localhost:${OPEN_WEBUI_HOST_PORT:-3000}"
 echo ""
-echo "  Pull a model:  ${COMPOSE_CMD[*]} exec ollama ollama pull ${OPENCODE_OLLAMA_MODEL:-qwen2.5-coder:3b}"
+echo "  Pull a model:  ${COMPOSE_CMD[*]} exec ollama ollama pull ${OPEN_WEBUI_DEFAULT_MODEL:-qwen2.5-coder:0.5b}"
 echo ""

@@ -17,8 +17,8 @@ echo "=================================================="
 echo " 07 - DOCKER CONTAINERS"
 echo "=================================================="
 
-echo "Starting core services: postgres, qdrant, api-core..."
-"${COMPOSE_CMD[@]}" up -d --build postgres qdrant api-core
+echo "Starting core services: postgres, qdrant, ollama, open-webui, api-core..."
+"${COMPOSE_CMD[@]}" up -d --build postgres qdrant ollama open-webui api-core
 
 echo ""
 echo "Core Docker services are running."

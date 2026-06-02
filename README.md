@@ -2,7 +2,7 @@
 
 This repository now uses a Docker-first developer stack. The Fedora VM bootstrap path has been replaced by Docker Compose services and optional Compose profiles, all configured from the same local `.env` file.
 
-The default stack also includes a browser-facing index page at `http://localhost:8000/`, a local Opencode Web instance at `http://localhost:4090/`, and a local Ollama runtime at `http://localhost:11434/`.
+The default stack also includes a browser-facing index page at `http://localhost:8000/`, a local Open WebUI instance at `http://localhost:3000/`, and a local Ollama runtime at `http://localhost:11434/`.
 
 Windows with WSL2 is a supported path. Run the repo from an Ubuntu shell inside WSL, keep Docker Desktop installed on Windows, and enable Docker Desktop WSL integration for that distro.
 
@@ -48,10 +48,10 @@ security find-certificate -a -p -c 'Zscaler' /Library/Keychains/System.keychain 
    curl 'http://localhost:8000/health'
    ```
 
-4. Pull the default Ollama model used by Opencode:
+4. Pull the default Ollama model used by Open WebUI:
 
    ```sh
-   docker-compose exec ollama ollama pull qwen2.5-coder:3b
+   docker-compose exec ollama ollama pull qwen2.5-coder:0.5b
    ```
 
 5. Open the service index page in a browser:
@@ -74,19 +74,13 @@ Or directly with Compose:
 docker-compose --profile rag up -d --build searxng rag-toolbox
 ```
 
-Start the optional browser UI for local AI:
+If you only want to recreate Open WebUI by itself:
 
 ```sh
 bash setup/optional_local_ai.sh
 ```
 
-Or directly with Compose:
-
-```sh
-docker-compose --profile local-ai up -d open-webui
-```
-
-The first Open WebUI start can take a few minutes because it performs one-time initialization and asset downloads.
+Open WebUI is part of the default stack now, and its startup is configured to avoid blocking on Hugging Face downloads in restricted network environments.
 
 ## What Runs
 
@@ -95,11 +89,10 @@ The first Open WebUI start can take a few minutes because it performs one-time i
 | **postgres** | Relational database for platform state |
 | **qdrant** | Vector store for embeddings and retrieval |
 | **api-core** | FastAPI entrypoint that reads shared env-based config |
-| **opencode-web** | Local Opencode Web UI running against this workspace |
-| **ollama** | Default local model runtime used by Opencode Web |
+| **open-webui** | Default browser UI for chatting with the local Ollama runtime |
+| **ollama** | Default local model runtime used by Open WebUI |
 | **searxng** | Optional self-hosted search service under the `rag` profile |
 | **rag-toolbox** | Optional containerized parsing and scraping toolchain under the `rag` profile |
-| **open-webui** | Optional browser UI for Ollama under the `local-ai` profile |
 
 ## Configuration
 
@@ -108,9 +101,9 @@ The first Open WebUI start can take a few minutes because it performs one-time i
 - Database auth is configured once in `.env` through the `POSTGRES_*` variables and injected into containers through Compose.
 - Current defaults are safe for local development and should be changed for any shared environment.
 - The same `.env` file is used for the core stack and the optional Compose profiles.
-- `OPENCODE_SERVER_PASSWORD` is optional; leave it empty for frictionless local access or set it if you want to protect the Opencode Web endpoint.
-- `OPENCODE_MODEL` defaults to `ollama/qwen2.5-coder:3b` and `OPENCODE_OLLAMA_MODEL` controls the suggested Ollama pull target.
-- Opencode Web is preconfigured for the local Ollama service and exposes the mounted user home at `/workspace/host-home` plus this repo at `/workspace/current-project` so users can browse folders and add projects.
+- `OLLAMA_MEMORY_LIMIT` defaults to `6g`. On Docker Desktop or WSL, the Docker VM itself must also be given at least that much memory or Ollama will still be starved.
+- `OPEN_WEBUI_DEFAULT_MODEL` defaults to `qwen2.5-coder:0.5b`, which is the safest starting point for a small local Docker VM.
+- `OPEN_WEBUI_EMBEDDING_MODEL` defaults to `nomic-embed-text` for later retrieval use, but Open WebUI startup now bypasses internal embedding bootstrap so the chat UI comes up cleanly on restricted networks.
 - The optional `certs/` directory is for local-only CA files and is gitignored except for a placeholder file.
 
 ## Current Endpoints
@@ -119,12 +112,11 @@ The first Open WebUI start can take a few minutes because it performs one-time i
 - **Service index**: `http://localhost:8000/`
 - **API config**: `http://localhost:8000/config`
 - **Services JSON**: `http://localhost:8000/api/services`
-- **Opencode Web**: `http://localhost:4090`
+- **Open WebUI**: `http://localhost:3000`
 - **Qdrant**: `http://localhost:6333`
 - **PostgreSQL**: `postgresql://aiplatform:change-me@localhost:5432/aiplatform`
 - **Ollama**: `http://localhost:11434`
 - **SearXNG**: `http://localhost:8888`
-- **Open WebUI**: `http://localhost:3000`
 
 ## Setup Scripts
 
@@ -132,15 +124,14 @@ The first Open WebUI start can take a few minutes because it performs one-time i
 - `setup/04-docker.sh` verifies that Docker and Compose are installed and reachable.
 - `setup/05-python-packages.sh` builds the base Python image instead of installing host packages.
 - `setup/06-workspace.sh` seeds `.env` and the local `certs/` directory.
-- `setup/07-docker-containers.sh` starts the core Docker services.
+- `setup/07-docker-containers.sh` starts the core Docker services, including Open WebUI.
 - `setup/08-rag-tools.sh` starts the optional `rag` profile.
-- `setup/optional_local_ai.sh` starts the optional Open WebUI service.
+- `setup/optional_local_ai.sh` recreates only the default Open WebUI service.
 
 ## Notes
 
 - The legacy Fedora-specific host bootstrap steps have been removed from the supported path.
 - The Docker-specific helper supports `docker compose` and `docker-compose`.
 - Optional services are isolated behind Compose profiles so the default onboarding path stays minimal.
-- The `rag` profile stays optional, while Ollama is part of the default stack because Opencode Web is configured to use it.
+- The `rag` profile stays optional. Open WebUI and Ollama are part of the default stack.
 - On Windows, prefer cloning the repo inside the WSL filesystem (for example under `~/workspace`) instead of `/mnt/c/...` to avoid slow bind mounts.
-- If your projects live outside your home directory, add extra bind mounts to `opencode-web` in `compose.yaml` so the browser UI can see them.
